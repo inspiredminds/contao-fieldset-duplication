@@ -10,18 +10,16 @@ namespace InspiredMinds\ContaoFieldsetDuplication\EventListener;
 
 use Contao\Controller;
 use Contao\CoreBundle\DataContainer\PaletteManipulator;
-use Contao\CoreBundle\ServiceAnnotation\Hook;
+use Contao\CoreBundle\DependencyInjection\Attribute\AsHook;
 use InspiredMinds\ContaoFieldsetDuplication\Helper\FieldHelper;
 
 final class FormFieldDcaListener
 {
-    public function __construct(private FieldHelper $fieldHelper)
+    public function __construct(private readonly FieldHelper $fieldHelper)
     {
     }
 
-    /**
-     * @Hook("loadDataContainer")
-     */
+    #[AsHook('loadDataContainer')]
     public function onLoadDataContainer(string $table): void
     {
         if ('tl_form_field' !== $table) {

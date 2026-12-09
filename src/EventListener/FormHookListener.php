@@ -23,9 +23,9 @@ class FormHookListener
     public const TABLE_FIELD = 'fieldset_duplicates';
 
     public function __construct(
-        private RequestStack $requestStack,
-        private FieldHelper $fieldHelper,
-        private FormManagerFactoryInterface|null $formManagerFactory = null,
+        private readonly RequestStack $requestStack,
+        private readonly FieldHelper $fieldHelper,
+        private readonly FormManagerFactoryInterface|null $formManagerFactory = null,
     ) {
     }
 
@@ -115,6 +115,7 @@ class FormHookListener
 
                     // get the duplicate number
                     preg_match_all('!\d+!', $duplicateName, $numberMatches);
+
                     $duplicateNumber = (int) end($numberMatches[0]);
 
                     // clone the fieldset
@@ -139,9 +140,9 @@ class FormHookListener
                                         $clone->class .= ($clone->class ? ' ' : '').'duplicate-fieldset-'.$field->id.' duplicate';
                                     }
 
-                                    // Generate a faux ID. Since Contao 5.0 we cannot apply this to the `id`
-                                    // field of the model directly, as only integers are allowed there.
-                                    // The generated ID will then be set in onLoadFormField().
+                                    // Generate a faux ID. Since Contao 5.0 we cannot apply this to the `id` field of
+                                    // the model directly, as only integers are allowed there. The generated ID will
+                                    // then be set in onLoadFormField().
                                     $clone->duplicateId = $field->id.'_duplicate_'.$duplicateNumber;
 
                                     // set the original id
@@ -180,8 +181,8 @@ class FormHookListener
                 // Determine the ID of the stop field of the fieldset
                 $stopId = null;
 
-                // Search for the stop field in reverse, otherwise we would find
-                // a potential stop field of a nested fieldset first.
+                // Search for the stop field in reverse, otherwise we would find a potential stop
+                // field of a nested fieldset first.
                 foreach (array_reverse($duplicatedFieldset) as $duplicatedField) {
                     if ($this->fieldHelper->isFieldsetStop($duplicatedField)) {
                         $stopId = $duplicatedField->originalId;
@@ -268,10 +269,10 @@ class FormHookListener
 
     /**
      * Returns the generated faux ID of a field if present and otherwise its regular ID.
-     * This is helpful in buildFieldsetGroups() in order to identify fieldsets by their
-     * faux id, so their group does not overwrite the group of the original fieldset.
+     * This is helpful in buildFieldsetGroups() in order to identify fieldsets by their faux
+     * id, so their group does not overwrite the group of the original fieldset.
      */
-    private function getFieldId(Widget|FormFieldModel $field): int|string
+    private function getFieldId(FormFieldModel|Widget $field): int|string
     {
         return $field->duplicateId ?: $field->id;
     }
@@ -295,8 +296,9 @@ class FormHookListener
 
         // go through each field
         foreach ($fields as $field) {
-            // Nested fieldsets need to be duplicated with their parent, otherwise the group would be
-            // split into several groups and each part would be inserted after its own fieldset stop.
+            // Nested fieldsets need to be duplicated with their parent, otherwise the group
+            // would be split into several groups and each part would be inserted after its
+            // own fieldset stop.
             if ([] !== $fieldsetGroup && !$field->allowDuplication && $this->fieldHelper->isFieldset($field)) {
                 if ($this->fieldHelper->isFieldsetStart($field)) {
                     ++$nestedFieldsets;
@@ -348,6 +350,7 @@ class FormHookListener
 
         foreach ($fieldsetGroups as $fieldsetGroup) {
             $row = [];
+
             $referenceGroup = $fieldsetGroup[0]->originalId > 0
                 ? $fieldsetGroups[$fieldsetGroup[0]->originalId]
                 : $fieldsetGroup;

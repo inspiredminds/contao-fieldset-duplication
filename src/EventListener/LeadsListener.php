@@ -3,17 +3,13 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the inspiredminds/contao-fieldset-duplication package.
- *
- * (c) inspiredminds
- *
- * @license LGPL-3.0-or-later
+ * (c) INSPIRED MINDS
  */
 
 namespace InspiredMinds\ContaoFieldsetDuplication\EventListener;
 
 use Codefog\HasteBundle\Formatter;
-use Contao\CoreBundle\ServiceAnnotation\Hook;
+use Contao\CoreBundle\DependencyInjection\Attribute\AsHook;
 use Doctrine\DBAL\Connection;
 use Haste\Util\Format;
 use InspiredMinds\ContaoFieldsetDuplication\Helper\FieldHelper;
@@ -24,15 +20,13 @@ use Terminal42\LeadsBundle\Terminal42LeadsBundle;
 class LeadsListener implements ServiceSubscriberInterface
 {
     public function __construct(
-        private ContainerInterface $container,
-        private Connection $connection,
-        private FieldHelper $fieldHelper,
+        private readonly ContainerInterface $container,
+        private readonly Connection $connection,
+        private readonly FieldHelper $fieldHelper,
     ) {
     }
 
-    /**
-     * @Hook("loadDataContainer")
-     */
+    #[AsHook('loadDataContainer')]
     public function onLoadDataContainer(string $table): void
     {
         if ('tl_lead_data' === $table) {
@@ -42,9 +36,7 @@ class LeadsListener implements ServiceSubscriberInterface
         }
     }
 
-    /**
-     * @Hook("processFormData")
-     */
+    #[AsHook('processFormData')]
     public function onProcessFormData(array $postData, array $formConfig, $files): void
     {
         if (!class_exists(Terminal42LeadsBundle::class) || !$formConfig['leadEnabled']) {
@@ -67,9 +59,7 @@ class LeadsListener implements ServiceSubscriberInterface
         }
     }
 
-    /**
-     * @Hook("storeLeadsData")
-     */
+    #[AsHook('storeLeadsData')]
     public function onStoreLeadsData(array $arrPost, array $form, array|null $arrFiles, int $intLead): void
     {
         $this->storeDuplicateFields($form, $arrPost, $intLead);

@@ -15,7 +15,7 @@ use Doctrine\DBAL\Connection;
 
 class NotificationTokenTemplatesMigration extends AbstractMigration
 {
-    public function __construct(private Connection $db)
+    public function __construct(private readonly Connection $db)
     {
     }
 
