@@ -177,10 +177,12 @@ class FormHookListener
 
             // go through the duplicated fieldsets
             foreach ($fieldsetDuplicates as $duplicatedFieldset) {
-                // search for the stop field
+                // Determine the ID of the stop field of the fieldset
                 $stopId = null;
 
-                foreach ($duplicatedFieldset as $duplicatedField) {
+                // Search for the stop field in reverse, otherwise we would find
+                // a potential stop field of a nested fieldset first.
+                foreach (array_reverse($duplicatedFieldset) as $duplicatedField) {
                     if ($this->fieldHelper->isFieldsetStop($duplicatedField)) {
                         $stopId = $duplicatedField->originalId;
                         break;
@@ -288,8 +290,29 @@ class FormHookListener
         // field set group
         $fieldsetGroup = [];
 
+        // Track the number of nested fieldsets without duplication within the current group
+        $nestedFieldsets = 0;
+
         // go through each field
         foreach ($fields as $field) {
+            // Nested fieldsets need to be duplicated with their parent, otherwise the group would be
+            // split into several groups and each part would be inserted after its own fieldset stop.
+            if ([] !== $fieldsetGroup && !$field->allowDuplication && $this->fieldHelper->isFieldset($field)) {
+                if ($this->fieldHelper->isFieldsetStart($field)) {
+                    ++$nestedFieldsets;
+                    $fieldsetGroup[] = $field;
+
+                    continue;
+                }
+
+                if ($nestedFieldsets > 0 && $this->fieldHelper->isFieldsetStop($field)) {
+                    --$nestedFieldsets;
+                    $fieldsetGroup[] = $field;
+
+                    continue;
+                }
+            }
+
             // check if we can process duplicates
             if ($this->fieldHelper->isFieldsetStart($field) && (!$allowedDuplicationOnly || $field->allowDuplication)) {
                 // check if nested fieldsets are detected and ensure fields are collected
