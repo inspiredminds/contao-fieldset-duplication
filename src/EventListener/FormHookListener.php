@@ -140,12 +140,9 @@ class FormHookListener
                                         $clone->class .= ($clone->class ? ' ' : '').'duplicate-fieldset-'.$field->id.' duplicate';
                                     }
 
-                                    // set the id
-                                    // Model::__clone() removes the primary key, so the clone has no id at all.
-                                    // It must not be set on the id property though: tl_form_field.id is an integer
-                                    // column, and Model::convertToPhpValue() raises "A non-numeric value
-                                    // encountered" plus a deprecation for a composite value like "42_duplicate_1".
-                                    // duplicateId is not a database column and is therefore left untouched.
+                                    // Generate a faux ID. Since Contao 5.0 we cannot apply this to the `id`
+                                    // field of the model directly, as only integers are allowed there.
+                                    // The generated ID will then be set in onLoadFormField()
                                     $clone->duplicateId = $field->id.'_duplicate_'.$duplicateNumber;
 
                                     // set the original id
@@ -269,12 +266,11 @@ class FormHookListener
     }
 
     /**
-     * Returns the identifier a fieldset group is stored under. Duplicated fieldsets are identified by their
-     * duplicate id, so their group does not overwrite the group of the original fieldset.
-     *
-     * @param Widget|FormFieldModel $field
+     * Returns the generated faux ID of a field if present and otherwise its regular ID.
+     * This is helpful in buildFieldsetGroups() in order to identify fieldsets by their
+     * faux id, so their group does not overwrite the group of the original fieldset.
      */
-    private function getFieldsetGroupId($field): int|string
+    private function getFieldId(Widget|FormFieldModel $field): int|string
     {
         return $field->duplicateId ?: $field->id;
     }
@@ -299,12 +295,12 @@ class FormHookListener
             if ($this->fieldHelper->isFieldsetStart($field) && (!$allowedDuplicationOnly || $field->allowDuplication)) {
                 // check if nested fieldsets are detected and ensure fields are collected
                 if ([] !== $fieldsetGroupStack) {
-                    $fieldsetGroups[$this->getFieldsetGroupId($fieldsetGroup[0])] = $fieldsetGroup;
+                    $fieldsetGroups[$this->getFieldId($fieldsetGroup[0])] = $fieldsetGroup;
                     $fieldsetGroup = [];
                 }
 
                 $fieldsetGroup[] = $field;
-                $fieldsetGroupStack[] = $this->getFieldsetGroupId($field);
+                $fieldsetGroupStack[] = $this->getFieldId($field);
             } elseif ($this->fieldHelper->isFieldsetStop($field) && (!$allowedDuplicationOnly || ($fieldsetGroup[0] ?? null)?->allowDuplication)) {
                 $groupId = array_pop($fieldsetGroupStack);
                 $fieldsetGroup[] = $field;
