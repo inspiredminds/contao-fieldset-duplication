@@ -32,7 +32,7 @@ class FormHookListener
 
     public function onLoadFormField(Widget $widget, string $formId, array $data, Form $form): Widget
     {
-        // Apply the unique DOM id of a duplicated field (see onCompileFormFields())
+        // Apply the ID generated in onCompileFormFields(), if applicable
         if ($widget->duplicateId) {
             $widget->id = $widget->duplicateId;
         }
