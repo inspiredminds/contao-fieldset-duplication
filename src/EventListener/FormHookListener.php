@@ -142,7 +142,7 @@ class FormHookListener
 
                                     // Generate a faux ID. Since Contao 5.0 we cannot apply this to the `id`
                                     // field of the model directly, as only integers are allowed there.
-                                    // The generated ID will then be set in onLoadFormField()
+                                    // The generated ID will then be set in onLoadFormField().
                                     $clone->duplicateId = $field->id.'_duplicate_'.$duplicateNumber;
 
                                     // set the original id
