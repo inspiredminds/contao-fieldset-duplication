@@ -177,10 +177,11 @@ class FormHookListener
 
             // go through the duplicated fieldsets
             foreach ($fieldsetDuplicates as $duplicatedFieldset) {
-                // search for the stop field - the last one, because a group can contain nested fieldsets and only
-                // its own stop field marks the position the duplicate has to be inserted after
+                // Determine the ID of the stop field of the fieldset
                 $stopId = null;
 
+                // Search for the stop field in reverse, otherwise we would find
+                // a potential stop field of a nested fieldset first.
                 foreach (array_reverse($duplicatedFieldset) as $duplicatedField) {
                     if ($this->fieldHelper->isFieldsetStop($duplicatedField)) {
                         $stopId = $duplicatedField->originalId;
@@ -289,14 +290,13 @@ class FormHookListener
         // field set group
         $fieldsetGroup = [];
 
-        // number of nested fieldsets without duplication within the current group
+        // Track the number of nested fieldsets without duplication within the current group
         $nestedFieldsets = 0;
 
         // go through each field
         foreach ($fields as $field) {
-            // Fieldsets without duplication inside an open group belong to that group - they are used for layout
-            // and must be duplicated together with it, otherwise the group would be split into several groups and
-            // each part would be inserted after its own fieldset stop.
+            // Nested fieldsets need to be duplicated with their parent, otherwise the group would be
+            // split into several groups and each part would be inserted after its own fieldset stop.
             if ([] !== $fieldsetGroup && !$field->allowDuplication && $this->fieldHelper->isFieldset($field)) {
                 if ($this->fieldHelper->isFieldsetStart($field)) {
                     ++$nestedFieldsets;
