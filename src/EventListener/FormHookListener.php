@@ -31,6 +31,11 @@ class FormHookListener
 
     public function onLoadFormField(Widget $widget, string $formId, array $data, Form $form): Widget
     {
+        // Apply the ID generated in onCompileFormFields(), if applicable
+        if ($widget->duplicateId) {
+            $widget->id = $widget->duplicateId;
+        }
+
         if ($this->fieldHelper->isFieldsetStart($widget) && $widget->allowDuplication && !str_contains($widget->name, '_duplicate_')) {
             $arrClasses = !empty($widget->class) ? explode(' ', $widget->class) : [];
             $arrClasses[] = 'allow-duplication';
@@ -134,8 +139,10 @@ class FormHookListener
                                         $clone->class .= ($clone->class ? ' ' : '').'duplicate-fieldset-'.$field->id.' duplicate';
                                     }
 
-                                    // set the id
-                                    $clone->id = $field->id.'_duplicate_'.$duplicateNumber;
+                                    // Generate a faux ID. Since Contao 5.0 we cannot apply this to the `id`
+                                    // field of the model directly, as only integers are allowed there.
+                                    // The generated ID will then be set in onLoadFormField().
+                                    $clone->duplicateId = $field->id.'_duplicate_'.$duplicateNumber;
 
                                     // set the original id
                                     $clone->originalId = $field->id;
@@ -258,6 +265,16 @@ class FormHookListener
     }
 
     /**
+     * Returns the generated faux ID of a field if present and otherwise its regular ID.
+     * This is helpful in buildFieldsetGroups() in order to identify fieldsets by their
+     * faux id, so their group does not overwrite the group of the original fieldset.
+     */
+    private function getFieldId(Widget|FormFieldModel $field): int|string
+    {
+        return $field->duplicateId ?: $field->id;
+    }
+
+    /**
      * @param array|array<Widget>|array<FormFieldModel> $fields
      */
     private function buildFieldsetGroups(array $fields, bool $allowedDuplicationOnly = false): array
@@ -277,12 +294,12 @@ class FormHookListener
             if ($this->fieldHelper->isFieldsetStart($field) && (!$allowedDuplicationOnly || $field->allowDuplication)) {
                 // check if nested fieldsets are detected and ensure fields are collected
                 if ([] !== $fieldsetGroupStack) {
-                    $fieldsetGroups[$fieldsetGroup[0]->id] = $fieldsetGroup;
+                    $fieldsetGroups[$this->getFieldId($fieldsetGroup[0])] = $fieldsetGroup;
                     $fieldsetGroup = [];
                 }
 
                 $fieldsetGroup[] = $field;
-                $fieldsetGroupStack[] = $field->id;
+                $fieldsetGroupStack[] = $this->getFieldId($field);
             } elseif ($this->fieldHelper->isFieldsetStop($field) && (!$allowedDuplicationOnly || ($fieldsetGroup[0] ?? null)?->allowDuplication)) {
                 $groupId = array_pop($fieldsetGroupStack);
                 $fieldsetGroup[] = $field;
